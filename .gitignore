@@ -1,3 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Virtual Environment
+venv/
+.venv/
+env/
+
 # Training outputs
 outputs/
 
@@ -20,7 +32,12 @@ hf_cache/
 # MLM temporary data
 data/mlm/
 
-# Virtual environments
-venv/
-.venv/
-env/
+# Generated figures
+figures/*.pdf
+figures/*.png
+figures/*.jpg
+figures/*.jpeg
+
+# Misc
+*.log
+*.tmp
