@@ -1,0 +1,829 @@
+% =====================================================================
+% Klasifikasi Sentimen Bahasa Aceh -- Format SINTA
+% 1 kolom, Palatino Linotype, Bahasa Indonesia
+% Penulis: Khairil Ilmi, Andrie Fadhlullah -- Universitas Syiah Kuala
+% Versi JUJUR: evaluasi setara lintas dua korpus (NusaX & AcehX)
+% =====================================================================
+
+\documentclass[a4paper,12pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathpazo}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{setspace}
+\usepackage{geometry}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{caption}
+\usepackage{titlesec}
+
+\geometry{a4paper, left=2.5cm, right=2.5cm, top=2.5cm, bottom=2.5cm}
+\graphicspath{{figures/}}
+\onehalfspacing
+
+\hypersetup{colorlinks=true, linkcolor=blue!50!black,
+  citecolor=blue!50!black, urlcolor=blue!50!black}
+
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\titleformat{\section}{\fontsize{11}{13}\selectfont\bfseries}{\thesection.}{0.5em}{\MakeUppercase}
+\titleformat{\subsection}{\fontsize{11}{13}\selectfont\bfseries}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+\titlespacing*{\subsection}{0pt}{8pt}{4pt}
+\newcommand{\footcite}[1]{\footnote{#1}}
+% --- AcehX ours: mean 5 seed dari outputs/ours_acehx_multiseed.csv ---
+\newcommand{\axmean}{0{,}811}
+\newcommand{\axstd}{0{,}026}
+
+\begin{document}
+
+% =====================================================================
+% JUDUL DAN IDENTITAS PENULIS
+% =====================================================================
+{\fontsize{14}{16}\selectfont\bfseries
+Adaptasi Model Multilingual untuk Klasifikasi Sentimen\\
+Bahasa Aceh: Evaluasi Setara Lintas Dua Korpus
+\par}
+
+\bigskip
+{\fontsize{11}{13}\selectfont\bfseries Khairil Ilmi$^{1}$, Andrie Fadhlullah$^{1}$\par}
+{\fontsize{11}{13}\selectfont
+Program Studi Kecerdasan Buatan,
+Fakultas Matematika dan Ilmu Pengetahuan Alam,
+Universitas Syiah Kuala\\
+E-mail:
+\texttt{khairililmi2468@gmail.com},
+\texttt{andriewfa19@gmail.com}
+\par}
+
+\bigskip\hrule\bigskip
+
+% =====================================================================
+% ABSTRAK INDONESIA
+% =====================================================================
+{\fontsize{9}{11}\selectfont\bfseries Abstrak\par}
+{\fontsize{9}{11}\selectfont
+Bahasa Aceh tergolong bahasa bersumber daya rendah.
+Riset klasifikasi sentimennya masih sangat sedikit.
+Banyak studi membandingkan model dengan cara tidak setara.
+Model dibandingkan padahal dilatih pada korpus berbeda.
+Kami melakukan evaluasi setara pada dua korpus.
+Kedua korpus itu adalah NusaX dan AcehX.
+Semua model memakai data, pembagian, dan metrik sama.
+Model dasar kami adalah \textit{XLM-RoBERTa Large}.
+Kami menambahkan empat teknik pelatihan sekaligus.
+Pada NusaX, sistem mencapai \textit{macro-F1} $0{,}852 \pm 0{,}016$.
+Angka ini melampaui semua hasil terpublikasi di NusaX.
+Pada AcehX, ensemble tiga arsitektur mencapai $0{,}841$.
+Hasil itu setara dengan AcehXBERT ($0{,}825$).
+Selisihnya tidak signifikan menurut uji McNemar.
+Temuan terpenting bersifat metodologis dan praktis.
+Model gagal berpindah antar korpus yang berbeda.
+AcehXBERT anjlok dari $0{,}825$ menjadi $0{,}363$ di NusaX.
+Maka perbandingan lintas korpus di literatur tidak sahih.
+Evaluasi setara wajib dilakukan untuk klaim yang benar.
+\par}
+
+\medskip
+{\fontsize{9}{11}\selectfont\bfseries Kata Kunci:\ }
+{\fontsize{9}{11}\selectfont
+bahasa Aceh;\ evaluasi setara;\ klasifikasi sentimen;\
+model multilingual;\ \textit{task-adaptive pretraining}\par}
+
+\bigskip
+
+% =====================================================================
+% ABSTRAK INGGRIS
+% =====================================================================
+{\fontsize{9}{11}\selectfont\bfseries Abstract\par}
+{\fontsize{9}{11}\selectfont
+Acehnese is a low-resource language.
+Research on its sentiment classification remains scarce.
+Many studies compare models in an unfair way.
+Models are compared although trained on different corpora.
+We run a fair evaluation on two corpora.
+The corpora are NusaX and AcehX.
+Every model uses the same data, split, and metric.
+Our base model is \textit{XLM-RoBERTa Large}.
+We add four training techniques together.
+On NusaX the system reaches macro-F1 $0.852 \pm 0.016$.
+This beats all published NusaX results.
+On AcehX a three-architecture ensemble reaches $0.841$.
+That matches AcehXBERT ($0.825$).
+The gap is not significant by McNemar's test.
+Our most important finding is methodological.
+Models fail to transfer across different corpora.
+AcehXBERT drops from $0.825$ to $0.363$ on NusaX.
+Hence common cross-corpus comparisons are invalid.
+Fair evaluation is required for correct claims.
+\par}
+
+\medskip
+{\fontsize{9}{11}\selectfont\bfseries Keywords:\ }
+{\fontsize{9}{11}\selectfont
+Acehnese;\ fair evaluation;\ multilingual model;\
+sentiment classification;\ task-adaptive pretraining\par}
+
+\bigskip\hrule\bigskip
+
+% =====================================================================
+% I. PENDAHULUAN
+% =====================================================================
+\section{Pendahuluan}
+
+Dunia memiliki ribuan bahasa yang aktif dipakai.
+Sebagian besar belum didukung teknologi bahasa.
+Indonesia sendiri punya lebih dari tujuh ratus bahasa.\footcite{Genta Indra
+Winata et al., ``NusaX: Multilingual Parallel Sentiment Dataset for 10
+Indonesian Local Languages,'' \textit{Proc. EACL}, 2023, hlm.\ 815--834.}
+Jutaan orang memakainya setiap hari.
+Namun teknologinya tertinggal jauh.
+
+Salah satu teknologi penting adalah \textit{Natural Language Processing} (NLP).
+NLP adalah pemrosesan bahasa oleh komputer.
+Satu tugas NLP yang berguna adalah klasifikasi sentimen.
+Klasifikasi sentimen menilai nada sebuah kalimat.
+Nadanya bisa positif, negatif, atau netral.
+
+Kemampuan ini bermanfaat di dunia nyata.
+Pemerintah dapat memantau pendapat warga secara otomatis.
+Pelaku usaha dapat memahami umpan balik pelanggan.
+Tanpa alat ini, manfaat tersebut hilang.
+Penutur bahasa daerah pun ikut tertinggal.
+
+Bahasa Aceh adalah fokus penelitian ini.
+Penuturnya sekitar empat juta orang di Sumatera.
+Bahasa ini termasuk rumpun Austronesia cabang Aceh-Chamic.
+Strukturnya berbeda jauh dari bahasa Indonesia.
+Sistem bunyinya lebih kaya dan rumit.
+Kata kerjanya memakai penanda pelaku khusus.
+Kosakatanya hanya sebagian mirip bahasa Indonesia.
+Karena itu, alat untuk bahasa Indonesia kurang cocok.
+
+Tantangan lain berasal dari \textit{code-switching}.
+\textit{Code-switching} adalah pencampuran dua bahasa.\footcite{Muhammad Farid
+Adilazuarda et al., ``IndoRobusta: Towards Robustness Against Diverse Code-Mixed
+Indonesian Local Languages,'' \textit{arXiv:2203.09424}, 2022.}
+Hal ini sering terjadi di media sosial.
+Penutur Aceh menyisipkan kata bahasa Indonesia.
+Sistem yang baik harus tahan terhadap campuran ini.
+
+Pada 2023, korpus publik NusaX dirilis.\footcite{Winata et al., ``NusaX,'' 2023.}
+NusaX memuat data sentimen sepuluh bahasa daerah.
+Bahasa Aceh termasuk di dalamnya.
+Korpus ini membuka peluang riset baru.
+
+Dua model terdahulu memanfaatkan data ini.
+Yang pertama adalah NusaBERT.\footcite{Richard Wongso et al., ``NusaBERT:
+Teaching IndoBERT to be Multilingual and Multicultural,'' \textit{arXiv:2309.09250}, 2024.}
+NusaBERT mengembangkan IndoBERT dengan banyak bahasa daerah.
+Pada subset Aceh NusaX, skornya $0{,}818$.
+Yang kedua adalah AcehXBERT.\footcite{Doni Sumito Sukiswo, Hammam Riza,
+Muhammad Subianto, Taufik Fuadi Abidin, dan Afnan, ``Development of AcehX for
+Sentiment Analysis Using a BERT-Based Model,'' \textit{Proc. 28th O-COCOSDA},
+IEEE, 2025, hlm.\ 1--6, doi:10.1109/O-COCOSDA68185.2025.11384824.}
+AcehXBERT memakai jalur yang berbeda.
+Ia membangun korpus Aceh sebesar 41.000 kalimat.
+Ia menambah kamus model dengan 4.765 kata.
+Lalu ia melatih ulang model dari awal.
+Skornya $0{,}825$ pada \textit{test set} buatannya sendiri.
+
+Di sini muncul masalah yang penting.
+Kedua model itu diukur pada korpus berbeda.
+NusaBERT diukur pada NusaX (400 kalimat uji).
+AcehXBERT diukur pada AcehX (111 kalimat uji).
+Membandingkan keduanya langsung adalah tidak setara.
+Perbandingan tak setara ini disebut bukan \textit{apple-to-apple}.
+Banyak literatur melakukannya tanpa sadar.
+Klaim ``model A mengalahkan model B'' jadi rapuh.
+
+Penelitian ini menutup celah tersebut.
+Kami memberi empat kontribusi utama.
+Pertama, kami membangun \textit{pipeline} yang dapat diulang.
+\textit{Pipeline} berarti alur kerja yang terdokumentasi.
+Pada NusaX, sistem ini meraih hasil terbaik.
+Kedua, kami melakukan evaluasi setara lintas dua korpus.
+Setiap model dilatih dan diuji dengan resep sama.
+Ketiga, kami menemukan kegagalan perpindahan antar korpus.
+Model unggul di satu korpus runtuh di korpus lain.
+Keempat, kami mendokumentasikan jebakan reproduktibilitas.
+Jebakan kecil ini dapat menyesatkan hasil.
+
+% =====================================================================
+% II. METODE PENELITIAN
+% =====================================================================
+\section{Metode Penelitian}
+
+\subsection{Data}
+
+Penelitian ini memakai dua korpus sekaligus.
+Korpus pertama adalah subset Aceh NusaX.
+Korpus kedua adalah AcehX milik AcehXBERT.
+Keduanya berlabel tiga kelas sentimen.
+Kelasnya positif, netral, dan negatif.
+
+NusaX memiliki pembagian data tetap.
+Ada 500 kalimat latih dan 100 kalimat validasi.
+Ada pula 400 kalimat uji.
+AcehX memiliki pembagian yang lebih besar.
+Ada 3.352 kalimat latih dan 262 kalimat validasi.
+Ada pula 111 kalimat uji.
+
+Validasi dipakai memilih model terbaik.
+Uji hanya dipakai untuk pelaporan akhir.
+Kami tidak pernah menyetel model pada data uji.
+Aturan ini menjaga hasil tetap jujur.
+
+\subsection{Arsitektur dan Pipeline Pelatihan}
+
+Model dasar kami adalah \textit{XLM-RoBERTa Large}.\footcite{Alexis Conneau et al.,
+``Unsupervised Cross-Lingual Representation Learning at Scale,'' \textit{Proc. ACL},
+2020, hlm.\ 8440--8451.}
+Model ini dilatih pada teks seratus bahasa.
+Ia kuat untuk bahasa yang kurang terwakili.
+Alur pelatihan kami terdiri dari dua tahap.
+Gambar~\ref{fig:pipeline} menampilkan kedua tahap itu.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{fig06_pipeline.pdf}
+  \caption{Alur pelatihan dua tahap sistem klasifikasi.}
+  \label{fig:pipeline}
+\end{figure}
+
+Gambar di atas dapat dibaca dari kiri ke kanan.
+Tahap pertama adalah \textit{task-adaptive pretraining} (TAPT).
+TAPT berarti pelatihan lanjutan sesuai domain.
+Model dilatih ulang pada teks bahasa Aceh tanpa label.
+Tujuannya mengenalkan pola khas bahasa Aceh.
+Metodenya adalah \textit{Masked Language Modeling} (MLM).
+Sebagian kata disembunyikan, lalu model menebaknya.
+
+Tahap kedua adalah \textit{fine-tuning} berlabel.
+\textit{Fine-tuning} berarti penyesuaian untuk tugas akhir.
+Tahap ini memakai empat komponen sekaligus.
+Komponen pertama adalah \textit{weighted oversampling}.
+Kalimat bahasa target diberi bobot lebih besar.
+Tujuannya agar sinyal bahasa target tidak tenggelam.
+Komponen kedua adalah augmentasi berbasis leksikon.
+Kata sentimen diganti padanannya dari bahasa lain.
+Label sentimen tetap dijaga agar benar.
+Komponen ketiga adalah regularisasi \textit{R-Drop}.\footcite{Xiaobo Liang et al.,
+``R-Drop: Regularized Dropout for Neural Networks,'' \textit{NeurIPS}, vol.\ 34,
+2021, hlm.\ 10890--10905.}
+\textit{R-Drop} membuat prediksi model lebih stabil.
+Tiap kalimat dilewatkan dua kali dengan \textit{dropout} berbeda.
+Selisih kedua prediksi lalu diperkecil.
+Komponen keempat adalah fungsi kerugian gabungan.
+Rumusnya $\mathcal{L} = \mathcal{L}_{\text{CE}} + 0{,}5\,\mathcal{L}_{\text{R-Drop}}$.
+Suku $\mathcal{L}_{\text{CE}}$ adalah kerugian lintas-entropi.
+Ia memakai \textit{label smoothing} sebesar 0,1.
+Teknik ini meredam keyakinan model yang berlebihan.
+
+\subsection{Pengaturan Eksperimen}
+
+Semua eksperimen berjalan di satu GPU H100.
+Presisi yang dipakai adalah \texttt{bfloat16}.
+\textit{Batch size} ditetapkan sebesar 16.
+\textit{Learning rate} bernilai $1\times10^{-5}$.
+Optimizer yang dipakai adalah AdamW.
+Tiap konfigurasi diulang dengan lima \textit{seed}.
+\textit{Seed} adalah bilangan awal pembangkit acak.
+\textit{Seed} sama memastikan hasil dapat diulang.
+Kami memakai \textit{seed} 42 hingga 46.
+
+\subsection{Protokol Evaluasi Setara}
+
+Inti penelitian ini adalah evaluasi setara.
+Semua model memakai data latih yang sama.
+Semua model memakai pembagian yang sama.
+Semua model memakai metrik yang sama.
+Metrik utamanya adalah \textit{macro-F1}.
+\textit{Macro-F1} merata-ratakan F1 ketiga kelas.
+Ia adil terhadap kelas yang jarang muncul.
+
+Kami juga melaporkan ketidakpastian statistik.
+Untuk itu kami memakai \textit{bootstrap}.
+\textit{Bootstrap} mengukur rentang hasil yang wajar.
+Kami pun memakai uji McNemar.\footcite{Thomas G. Dietterich, ``Approximate
+Statistical Tests for Comparing Supervised Classification Learning Algorithms,''
+\textit{Neural Computation}, vol.\ 10, no.\ 7, 1998, hlm.\ 1895--1923.}
+Uji McNemar membandingkan dua model pada data sama.
+Ia menilai apakah selisihnya nyata atau kebetulan.
+
+% =====================================================================
+% III. HASIL DAN PEMBAHASAN
+% =====================================================================
+\section{Hasil Penelitian dan Pembahasan}
+
+\subsection{Hasil Setara pada NusaX}
+
+Bagian ini menyajikan hasil pada NusaX.
+Tabel~\ref{tab:nusax} membandingkan sistem kami dengan baseline.
+Semua baseline berasal dari laporan NusaX resmi.
+Baris terakhir adalah sistem yang kami usulkan.
+
+\begin{table}[H]
+\caption{Perbandingan \textit{macro-F1} pada \textit{test set} Aceh NusaX ($n=400$).
+  \textbf{Tebal} menandai hasil terbaik.}
+\label{tab:nusax}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Sistem} & \textbf{Macro-F1} & \textbf{Sumber} \\
+\midrule
+Naive Bayes              & 0,725 & NusaX (2023) \\
+SVM                      & 0,757 & NusaX (2023) \\
+Logistic Regression      & 0,774 & NusaX (2023) \\
+mBERT                    & 0,722 & NusaX (2023) \\
+XLM-R Base               & 0,739 & NusaX (2023) \\
+XLM-R Large              & 0,759 & NusaX (2023) \\
+IndoBERT Large           & 0,763 & NusaX (2023) \\
+NusaBERT Large           & 0,818 & Wongso (2024) \\
+\midrule
+\rowcolor{gray!10}
+\textbf{Penelitian ini (rata-rata 5 seed)} & $\mathbf{0{,}852 \pm 0{,}016}$ & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Sistem kami mencapai \textit{macro-F1} $0{,}852$.
+Simpangan bakunya kecil, yaitu $0{,}016$.
+Angka ini di atas semua hasil terdahulu.
+Selisih dengan NusaBERT-Large sekitar tiga poin.
+Pencapaian ini memakai data publik saja.
+Tidak ada korpus rahasia yang ditambahkan.
+Gambar~\ref{fig:nusax} memperlihatkan jarak ini secara visual.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{fig02_nusax_comparison.pdf}
+  \caption{Perbandingan \textit{macro-F1} di \textit{test set} Aceh NusaX.}
+  \label{fig:nusax}
+\end{figure}
+
+Gambar di atas menegaskan keunggulan sistem kami.
+Batang paling kanan adalah hasil penelitian ini.
+Batang itu jelas lebih tinggi dari lainnya.
+Jadi pada NusaX, kontribusi kami nyata dan baru.
+
+\subsection{Hasil Setara pada AcehX}
+
+Bagian ini menjawab pertanyaan yang lebih sulit.
+Bagaimana hasil pada korpus rumah AcehXBERT?
+Kami melatih semua model di AcehX-latih.
+Lalu kami menguji di AcehX-uji yang sama.
+Inilah evaluasi yang benar-benar setara.
+
+Sebelum membaca tabel, perhatikan dua catatan.
+Ukuran uji sangat kecil, hanya 111 kalimat.
+Angka ``Ensemble'' berarti rata-rata beberapa model.
+Ensemble bukan satu model tunggal.
+Tabel~\ref{tab:acehx} merangkum hasil lengkapnya.
+
+\begin{table}[H]
+\caption{\textit{Macro-F1} setara pada \textit{test set} AcehX ($n=111$).
+  Ensemble = rata-rata probabilitas, bukan model tunggal.}
+\label{tab:acehx}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lc}
+\toprule
+\textbf{Sistem (split \& metrik identik)} & \textbf{Macro-F1} \\
+\midrule
+Ensemble 3 arsitektur (XLM-R + NusaBERT + IndoBERT) & \textbf{0,841} \\
+AcehXBERT (bobot rilisan)                           & 0,825 \\
+XLM-R L + TAPT (rata-rata 5 seed)                   & $\axmean \pm \axstd$ \\
+XLM-R L + TAPT (ensemble 5 seed)                    & 0,805 \\
+NusaBERT-Large (rata-rata 5 seed)                   & $0{,}789 \pm 0{,}016$ \\
+IndoBERT (rata-rata 5 seed)                         & $0{,}783 \pm 0{,}017$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Mari kita baca tabel itu secara bertahap.
+Sebagai model tunggal, sistem kami meraih $\axmean \pm \axstd$.
+Ensemble lima \textit{seed} memberi $0{,}805$, praktis sama.
+Menggabungkan tiga arsitektur menaikkannya ke $0{,}841$.
+Angka $0{,}841$ ini setara dengan AcehXBERT ($0{,}825$).
+Gambar~\ref{fig:acehx} menyusun semua angka itu.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{fig01_apple_to_apple_acehx.pdf}
+  \caption{Perbandingan setara di \textit{test set} AcehX ($n=111$).
+  Garis putus menandai AcehXBERT.}
+  \label{fig:acehx}
+\end{figure}
+
+Gambar itu harus dibaca dengan hati-hati.
+Empat batang teratas tampak hampir sama tinggi.
+Dengan hanya 111 kalimat, selisihnya berada dalam derau.
+Rentang ketidakpastian \textit{bootstrap} kira-kira $\pm 0{,}07$.
+Maka tidak ada yang unggul secara signifikan.
+
+Kami menguatkan hal ini dengan uji McNemar.
+Uji itu membandingkan ensemble dengan AcehXBERT langsung.
+Interval kepercayaan 95\% ensemble adalah $[0{,}769;\,0{,}904]$.
+Rentang itu mencakup nilai AcehXBERT ($0{,}825$).
+Uji McNemar memberi $p=1{,}0$, jauh di atas 0,05.
+Jadi selisihnya tidak signifikan; kedua model praktis setara.
+Pesan utamanya sederhana dan jujur.
+Model multilingual umum menyamai model domain-spesifik.
+Hasil setara itu dicapai tanpa korpus khusus.
+Ini relevan secara praktis dan hemat biaya.
+
+Gambar~\ref{fig:confusion} memperlihatkan pola kesalahan ensemble.
+Gambar ini disebut \textit{confusion matrix}.
+\textit{Confusion matrix} memetakan label asli melawan prediksi.
+Angka di diagonal adalah prediksi yang benar.
+Angka di luar diagonal adalah kesalahan.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\textwidth]{fig07_confusion_ensemble.pdf}
+  \caption{\textit{Confusion matrix} ensemble di AcehX-uji.}
+  \label{fig:confusion}
+\end{figure}
+
+Dari gambar itu terlihat satu pola jelas.
+Kelas netral paling sering tertukar.
+Kelas positif dan negatif lebih mudah dikenali.
+Pola ini wajar pada tugas tiga kelas.
+
+\subsection{Kegagalan Perpindahan Antar Korpus}
+
+Bagian ini memuat temuan terpenting kami.
+Kami menguji AcehXBERT pada korpus lain.
+AcehXBERT dibuat dan kuat di korpusnya sendiri.
+Lalu kami menjalankannya pada \textit{test set} NusaX.
+Tabel~\ref{tab:cross} menampilkan hasilnya yang mengejutkan.
+
+\begin{table}[H]
+\caption{Kinerja tiap sistem pada dua \textit{test set} berbeda.
+  Kolom kedua menunjukkan perpindahan korpus.}
+\label{tab:cross}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Sistem} & \textbf{Korpus asal} & \textbf{Korpus lain} \\
+\midrule
+AcehXBERT (AcehX $\to$ NusaX) & 0,825 & 0,363 \\
+Sistem kami (NusaX / AcehX)   & 0,852 & $\axmean$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Angka pada tabel itu sangat tajam maknanya.
+AcehXBERT jatuh dari $0{,}825$ ke $0{,}363$.
+Penurunannya hampir setengah dari nilai awal.
+Padahal tugasnya sama: sentimen bahasa Aceh.
+Gambar~\ref{fig:cross} menggambarkan keruntuhan ini.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{fig03_cross_dataset.pdf}
+  \caption{Kinerja saat model dipindah ke korpus lain.}
+  \label{fig:cross}
+\end{figure}
+
+Gambar itu menunjukkan jurang yang lebar.
+Mengapa hal ini bisa terjadi?
+Kedua korpus memakai gaya bahasa berbeda.
+Keduanya memakai distribusi kata berbeda.
+Model yang hafal satu korpus tidak otomatis pindah.
+Inilah alasan perbandingan lintas korpus tidak sahih.
+Klaim ``mengalahkan'' lintas korpus harus dihindari.
+Evaluasi setara menjadi syarat mutlak.
+
+\subsection{Analisis Kontribusi Komponen (Ablasi)}
+
+Kami ingin tahu komponen mana yang penting.
+Caranya adalah \textit{ablation study}.
+\textit{Ablation study} mematikan komponen satu per satu.
+Penurunan kinerja lalu dicatat.
+Studi ini kami lakukan pada korpus AcehX.
+Tabel~\ref{tab:ablation} menyajikan angkanya.
+
+\begin{table}[H]
+\caption{Hasil \textit{ablation study} pada AcehX, \textit{seed} 42.
+  Tanda negatif berarti kinerja turun.}
+\label{tab:ablation}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Konfigurasi} & \textbf{Macro-F1} & \textbf{Selisih} \\
+\midrule
+\textit{Pipeline} lengkap                  & 0,841 & --- \\
+Tanpa \textit{task-adaptive pretraining}   & 0,732 & $-0{,}110$ \\
+Hanya \textit{cross-entropy} (dasar)       & 0,760 & $-0{,}081$ \\
+Tanpa \textit{R-Drop}                      & 0,764 & $-0{,}078$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Tabel itu memberi pelajaran yang jelas.
+Semua komponen menyumbang kinerja.
+TAPT adalah komponen paling berpengaruh.
+Mematikannya menurunkan F1 sebesar $0{,}110$.
+Jadi pengenalan pola bahasa Aceh sangat berguna.
+\textit{R-Drop} juga membantu di AcehX.
+Mematikannya menurunkan F1 sebesar $0{,}078$.
+Memakai hanya \textit{cross-entropy} menurunkan F1 sebesar $0{,}081$.
+Gambar~\ref{fig:ablation} merangkum efek tiap komponen.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{fig04_ablation_acehx.pdf}
+  \caption{Perubahan \textit{macro-F1} saat komponen dimatikan (AcehX).}
+  \label{fig:ablation}
+\end{figure}
+
+Gambar itu memperjelas arah tiap komponen.
+Semua batang mengarah ke bawah.
+Artinya tiap komponen menambah kinerja.
+TAPT memberi sumbangan terbesar.
+Praktisi sebaiknya mempertahankan ketiga komponen.
+
+\subsection{Kinerja Berdasarkan Panjang Kalimat}
+
+Kinerja model tidak seragam di semua kalimat.
+Kami mengelompokkan kalimat menurut jumlah kata.
+Analisis ini memakai \textit{test set} NusaX.
+Tabel~\ref{tab:length} memuat hasil tiap kelompok.
+
+% PENTING: GANTI angka tabel ini dengan isi figures/table_length.csv
+% (lihat blok "ANGKA PAPER" dari make_paper_figures.py). Figur fig08 sudah otomatis benar.
+\begin{table}[H]
+\caption{Kinerja \textit{test set} NusaX berdasarkan panjang kalimat.}
+\label{tab:length}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Panjang} & \textbf{n} & \textbf{Akurasi} & \textbf{Macro-F1} \\
+\midrule
+1--5 kata   & 4   & 1,000 & 1,000 \\
+6--10 kata  & 69  & 0,855 & 0,848 \\
+11--20 kata & 132 & 0,909 & \textbf{0,914} \\
+21+ kata    & 195 & 0,867 & 0,787 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Tabel itu menunjukkan satu pola.
+Kelompok 1--5 kata hanya empat kalimat.
+Angkanya tidak dapat diandalkan.
+Di antara kelompok besar, 11--20 kata terbaik.
+\textit{Macro-F1}-nya $0{,}914$.
+Kalimat sangat panjang paling sulit.
+\textit{Macro-F1}-nya turun ke $0{,}787$.
+Gambar~\ref{fig:length} menampilkan pola ini.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{fig08_length.pdf}
+  \caption{Kinerja model berdasarkan panjang kalimat (NusaX).}
+  \label{fig:length}
+\end{figure}
+
+Gambar itu memperlihatkan kurva yang menurun di ujung.
+Mengapa kalimat panjang lebih sulit?
+Kalimat panjang sering memuat banyak aspek.
+Misalnya memuji rasa tetapi mengkritik layanan.
+Padahal labelnya hanya satu per kalimat.
+Maka model bingung memilih satu label.
+Ini batasan desain tugas, bukan murni kelemahan model.
+
+\subsection{Kinerja Berdasarkan Pencampuran Bahasa}
+
+Temuan berikut bersifat eksploratif.
+Kami mengukur intensitas \textit{code-switching} tiap kalimat.
+Ukurannya kami sebut skor DLCS.
+Skor lebih rendah berarti lebih banyak kata khas Aceh.
+Skor lebih tinggi berarti lebih banyak kata yang juga lazim di bahasa Indonesia.
+Tabel~\ref{tab:cs} menghubungkan skor itu dengan kinerja.
+
+% PENTING: GANTI angka tabel ini dengan isi figures/table_cs.csv
+% (blok "ANGKA PAPER"). Pada run ini korelasi r BERBEDA dari versi lama; fig09 sudah otomatis benar.
+\begin{table}[H]
+\caption{Kinerja NusaX berdasarkan intensitas \textit{code-switching}.}
+\label{tab:cs}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Kelompok} & \textbf{Rata-rata DLCS} & \textbf{n} & \textbf{Macro-F1} \\
+\midrule
+Rendah (Aceh murni) & 0,633 & 100 & 0,860 \\
+Sedang-rendah       & 0,790 & 100 & 0,830 \\
+Sedang-tinggi       & 0,871 & 100 & \textbf{0,883} \\
+Tinggi (campuran)   & 0,950 & 100 & 0,869 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Banyak orang menduga campuran bahasa membantu.
+Alasannya bahasa Indonesia lebih kaya sumber daya.\footcite{Gustavo Aguilar et al.,
+``LinCE: A Centralized Benchmark for Linguistic Code-Switching Evaluation,''
+\textit{Proc. LREC}, 2020; Simran Khanuja et al., ``GLUECoS,'' \textit{Proc. ACL}, 2020.}
+Pada data kami, hubungannya lemah dan tidak konsisten.
+Hanya ada empat kelompok, sehingga tren belum kuat.
+Korelasi Pearson-nya lemah dan sedikit positif ($r \approx 0{,}35$).
+Kami tidak mengklaim efek kuat dari \textit{code-switching}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{fig09_cs.pdf}
+  \caption{\textit{Macro-F1} terhadap intensitas \textit{code-switching} (NusaX).}
+  \label{fig:cs}
+\end{figure}
+
+Gambar itu menampilkan korelasi terukur pada run ini.
+Mengapa hubungannya lemah?
+Kalimat campuran memuat sinyal dari dua bahasa.
+Sebagian membantu, sebagian membingungkan model.
+Efek bersihnya kecil dan bergantung sampel.
+
+Ini tetap pelajaran praktis yang berguna.
+Untuk teks yang banyak bercampur, uji secara terpisah.
+Jangan asumsikan campuran selalu membantu atau merugikan.
+
+\subsection{Penanganan Negasi}
+
+Kata \emph{hana} sangat sering muncul dalam bahasa Aceh.
+Maknanya dasar adalah ``tidak'' atau ``tidak ada''.
+Namun \emph{hana} juga masuk ke idiom.
+Idiom adalah ungkapan yang maknanya tidak harfiah.
+Contohnya frasa \emph{hana lagee nyoe}.
+Secara harfiah artinya ``tidak ada seperti ini''.
+Namun maknanya justru positif: sebuah pujian kuat.
+
+Kami menguji ini dengan pasangan kalimat minimal.
+Pasangan minimal berbeda hanya pada satu unsur.
+Maka perbedaan prediksi mudah ditelusuri.
+Tabel~\ref{tab:negation} memuat hasil pengujian itu.
+
+% CATATAN PENULIS: pasangan kalimat ini disusun penulis.
+% Sebaiknya diverifikasi oleh penutur asli bahasa Aceh.
+\begin{table}[H]
+\caption{Uji pasangan minimal untuk penanganan negasi bahasa Aceh.}
+\label{tab:negation}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Kalimat} & \textbf{Label} & \textbf{Prediksi} \\
+\midrule
+\emph{mangat that} (sangat enak)            & positif & positif \\
+\emph{hana get} (tidak baik)                & negatif & negatif \\
+\emph{nyoe mangat that, lon seunang}        & positif & positif \\
+\emph{hana get sagai, lon kecewa}           & negatif & negatif \\
+\emph{Mangat that hana lagee nyoe, lon seunang} & positif & \textbf{negatif} \\
+\emph{Hana lal\^{e}, mangat that}           & positif & positif \\
+\emph{Saya senang sekali} (Indonesia)       & positif & positif \\
+\emph{Pelayanan tidak bagus} (Indonesia)    & negatif & negatif \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Tabel itu menunjukkan model cukup baik.
+Model benar pada tujuh dari delapan kasus.
+Negasi sederhana seperti \emph{hana get} ditangani benar.
+Namun satu kasus idiomatik gagal.
+Frasa \emph{hana lagee nyoe} salah dibaca negatif.
+Padahal makna kalimatnya positif.
+Model masih bertumpu pada pola permukaan.
+Ia melihat \emph{hana} lalu menebak negatif.
+Ia belum memahami cakupan negasi idiomatik.
+
+\subsection{Jebakan Reproduktibilitas}
+
+Reproduktibilitas berarti hasil dapat diulang orang lain.
+Aspek ini penting dalam riset komputasi.
+Kami menemukan satu jebakan halus.
+Sebuah model dengan F1 baik ($0{,}83$) salah parah.
+Ia menilai kalimat jelas positif sebagai negatif.
+Keyakinannya bahkan di atas 90 persen.
+
+Penyebabnya adalah ketidaksesuaian tokenisasi.
+Tokenisasi adalah pemecahan teks menjadi satuan kecil.
+Saat latih dipakai \texttt{padding="max\_length"}.
+Saat inferensi dipakai \texttt{padding=True}.
+Keduanya menghasilkan jumlah token isian berbeda.
+
+Masalah muncul saat memakai \textit{mean pooling}.
+\textit{Mean pooling} merata-ratakan semua posisi.
+Token isian ikut terhitung secara diam-diam.
+Model belajar memakai sinyal token isian.
+Padahal token itu tidak bermakna.
+
+Solusinya ternyata sederhana.
+Kami beralih ke \textit{CLS pooling}.
+\textit{CLS pooling} hanya memakai satu token ringkasan.
+Pengaturan tokenisasi juga dibuat identik.
+Kasus ini menjadi pengingat berharga.
+Skor uji tinggi bukan jaminan model siap pakai.
+
+\subsection{Implikasi dan Keterbatasan}
+
+Hasil kami memberi beberapa implikasi praktis.
+Pertama, TAPT layak dicoba lebih dulu.
+Ia paling konsisten membantu bahasa jauh.
+Kedua, jangan asumsikan campuran bahasa membantu.
+Hubungan itu harus diukur, bukan ditebak.
+Ketiga, jangan bandingkan model lintas korpus.
+Selalu lakukan evaluasi yang setara.
+
+Penelitian ini punya beberapa keterbatasan.
+\textit{Test set} AcehX hanya 111 kalimat.
+Selisih kecil harus dibaca hati-hati.
+Studi ablasi hanya memakai satu \textit{seed}.
+Temuan linguistik khusus untuk bahasa Aceh.
+Pasangan uji negasi belum diverifikasi penutur asli.
+
+% =====================================================================
+% IV. SIMPULAN
+% =====================================================================
+\section{Simpulan}
+
+Penelitian ini membangun sistem sentimen bahasa Aceh.
+Sistem ini kuat dan dapat diulang.
+Kami mengevaluasinya secara setara di dua korpus.
+Pada NusaX, hasilnya $0{,}852$ dan terbaik sejauh ini.
+Pada AcehX, hasilnya setara dengan AcehXBERT.
+Model umum menyamai model khusus tanpa korpus tambahan.
+
+Temuan terpenting kami bersifat metodologis.
+Model gagal berpindah antar korpus berbeda.
+Karena itu perbandingan lintas korpus tidak sahih.
+Evaluasi setara adalah keharusan, bukan pilihan.
+Studi ablasi menegaskan satu hal.
+Semua komponen menyumbang kinerja.
+TAPT memberi sumbangan terbesar.
+
+Beberapa arah lanjutan kami sarankan.
+Perluas \textit{pipeline} ke bahasa NusaX lainnya.
+Ukur perpindahan korpus secara dua arah.
+Kembangkan analisis sentimen berbasis aspek.
+Rancang augmentasi yang sadar idiom negasi.
+Verifikasi temuan linguistik bersama penutur asli.
+
+% =====================================================================
+% DAFTAR PUSTAKA
+% =====================================================================
+\section*{Daftar Pustaka}
+
+{\fontsize{11}{13}\selectfont
+
+Adilazuarda, Muhammad Farid, dkk.\ ``IndoRobusta: Towards Robustness Against
+Diverse Code-Mixed Indonesian Local Languages.''
+\textit{arXiv preprint arXiv:2203.09424}, 2022.
+
+Aguilar, Gustavo, dkk.\ ``LinCE: A Centralized Benchmark for Linguistic
+Code-Switching Evaluation.'' \textit{Proceedings of LREC}. ELRA, 2020,
+hlm.\ 1803--1813.
+
+Conneau, Alexis, dkk.\ ``Unsupervised Cross-Lingual Representation Learning
+at Scale.'' \textit{Proceedings of ACL}. ACL, 2020, hlm.\ 8440--8451.
+
+Dietterich, Thomas G.\ ``Approximate Statistical Tests for Comparing
+Supervised Classification Learning Algorithms.'' \textit{Neural Computation},
+vol.\ 10, no.\ 7, 1998, hlm.\ 1895--1923.
+
+Gururangan, Suchin, dkk.\ ``Don't Stop Pretraining: Adapt Language Models to
+Domains and Tasks.'' \textit{Proceedings of ACL}. ACL, 2020, hlm.\ 8342--8360.
+
+Khanuja, Simran, dkk.\ ``GLUECoS: An Evaluation Benchmark for Code-Switched
+NLP.'' \textit{Proceedings of ACL}. ACL, 2020, hlm.\ 3099--3111.
+
+Liang, Xiaobo, dkk.\ ``R-Drop: Regularized Dropout for Neural Networks.''
+\textit{Advances in Neural Information Processing Systems}, vol.\ 34, 2021,
+hlm.\ 10890--10905.
+
+Sukiswo, Doni Sumito, Hammam Riza, Muhammad Subianto, Taufik Fuadi Abidin,
+dan Afnan.\ ``Development of AcehX for Sentiment Analysis Using a BERT-Based
+Model.'' \textit{Proceedings of the 28th O-COCOSDA}. IEEE, 2025, hlm.\ 1--6.
+doi:10.1109/O-COCOSDA68185.2025.11384824.
+
+Winata, Genta Indra, dkk.\ ``NusaX: Multilingual Parallel Sentiment Dataset
+for 10 Indonesian Local Languages.'' \textit{Proceedings of EACL}. ACL, 2023,
+hlm.\ 815--834.
+
+Wongso, Richard, dkk.\ ``NusaBERT: Teaching IndoBERT to be Multilingual
+and Multicultural.'' \textit{arXiv preprint arXiv:2309.09250}, 2024.
+
+}
+
+\end{document}

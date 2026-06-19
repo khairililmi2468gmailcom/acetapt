@@ -1,0 +1,95 @@
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual Environment
+venv/
+.venv/
+env/
+ENV/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# =========================
+# IDE
+# =========================
+.vscode/
+.idea/
+
+# =========================
+# OS Files
+# =========================
+.DS_Store
+Thumbs.db
+
+# =========================
+# Logs
+# =========================
+*.log
+
+# =========================
+# Build / Cache
+# =========================
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# =========================
+# Training Outputs
+# =========================
+outputs/
+
+# Keep summaries if desired
+!outputs/*summary.json
+!outputs/*multiseed.csv
+
+# =========================
+# Large Models
+# =========================
+*.safetensors
+*.bin
+*.ckpt
+*.pt
+*.pth
+*.h5
+
+# =========================
+# Generated Figures
+# =========================
+figures/*.pdf
+figures/*.png
+figures/*.jpg
+figures/*.jpeg
+
+# Keep tables
+!figures/*.csv
+
+# =========================
+# Temporary Data
+# =========================
+data/mlm/
+
+# =========================
+# HuggingFace Cache
+# =========================
+.cache/
+huggingface/
+hf_cache/
+
+# =========================
+# Temporary Training Models
+# =========================
+outputs/tapt_acehx/
+outputs/tapt_nusax/
+
+# =========================
+# Misc
+# =========================
+*.tmp
+*.bak
