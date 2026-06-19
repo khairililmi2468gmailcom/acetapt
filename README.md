@@ -1,112 +1,111 @@
-# Evaluasi Setara (Apple-to-Apple) Klasifikasi Sentimen Bahasa Aceh
+# Evaluasi Setara Klasifikasi Sentimen Bahasa Aceh pada Dua Korpus
 
-Repositori ini berisi seluruh kode, pipeline, dan manuskrip untuk studi
-klasifikasi sentimen bahasa Aceh yang **dievaluasi secara setara** pada dua
-korpus: **NusaX** dan **AcehX**. Semua model dilatih dan diuji dengan resep,
-pembagian data, dan metrik yang **identik**, sehingga perbandingannya sahih.
+Repositori ini berisi kode, dataset processing, pipeline eksperimen, dan manuskrip penelitian untuk klasifikasi sentimen Bahasa Aceh menggunakan pendekatan evaluasi setara (*apple-to-apple evaluation*).
 
-Penulis: Khairil Ilmi, Andrie Fadhlullah — Universitas Syiah Kuala.
+Penulis: Khairil Ilmi, Andrie Fadhlullah
+Universitas Syiah Kuala
 
----
+## Demo Aplikasi
 
-## Ringkasan hasil (angka asli, terukur)
+Aplikasi demonstrasi dapat diakses melalui:
 
-| Korpus | Sistem | macro-F1 |
-|---|---|---|
-| **NusaX** (n=400) | Metode kami (XLM-R L + TAPT, 5 seed) | **0,861 ± 0,017** — terbaik vs semua baseline terpublikasi |
-| **AcehX** (n=111) | Ensemble 3 arsitektur (XLM-R + NusaBERT + IndoBERT) | **0,831** |
-| AcehX (n=111) | AcehXBERT (bobot rilisan) | 0,825 |
-| AcehX (n=111) | XLM-R L + TAPT (ensemble 5 seed) | 0,807 |
-| AcehX (n=111) | XLM-R L + TAPT (rata-rata 5 seed) | 0,791 ± 0,019 |
-| **Transfer** | AcehXBERT: AcehX → NusaX | **0,825 → 0,363** (runtuh) |
+https://direction-calculations-rec-uni.trycloudflare.com/
 
-**Tiga temuan utama:**
-1. Pada NusaX, sistem kami mencetak hasil terbaik yang dilaporkan (0,861).
-2. Pada AcehX (korpus rumah AcehXBERT), ensemble model multilingual umum
-   **setara secara statistik** dengan AcehXBERT (0,831 vs 0,825; selisih tidak
-   signifikan menurut uji McNemar) — tanpa membangun korpus/kamus khusus.
-3. Transfer antar-korpus **gagal** (AcehXBERT 0,825 → 0,363 di NusaX), sehingga
-   perbandingan lintas-korpus yang lazim di literatur **tidak sahih**.
-
-> Catatan integritas: angka di atas hasil terukur, bukan target. Pada test set
-> 111 kalimat, selisih kecil berada dalam derau statistik — karena itu kami
-> melaporkannya sebagai **paritas**, bukan "kemenangan". Ensemble dilaporkan apa
-> adanya (rata-rata probabilitas, bukan model tunggal).
+Pengguna dapat memasukkan teks Bahasa Aceh dan memperoleh prediksi sentimen secara langsung.
 
 ---
 
-## Cara menjalankan — SEKALI JALAN
+## Kontribusi Utama
+
+Penelitian ini mengevaluasi berbagai model klasifikasi sentimen Bahasa Aceh menggunakan:
+
+* Korpus NusaX
+* Korpus AcehX
+* Prosedur pelatihan yang identik
+* Pembagian data yang identik
+* Metrik evaluasi yang identik
+
+Dengan demikian, seluruh model dibandingkan secara adil dan dapat direproduksi.
+
+---
+
+## Hasil Utama
+
+| Dataset | Model                                  | Macro-F1          |
+| ------- | -------------------------------------- | ----------------- |
+| NusaX   | XLM-R Large + TAPT                     | **0.861 ± 0.017** |
+| AcehX   | Ensemble (XLM-R + NusaBERT + IndoBERT) | **0.831**         |
+| AcehX   | AcehXBERT                              | 0.825             |
+| AcehX   | XLM-R Large + TAPT Ensemble            | 0.807             |
+| AcehX   | XLM-R Large + TAPT (5 seed)            | 0.791 ± 0.019     |
+
+### Temuan Penting
+
+1. XLM-R Large + TAPT mencapai hasil terbaik pada NusaX dengan macro-F1 0.861.
+2. Pada AcehX, ensemble model multilingual umum menghasilkan performa yang setara secara statistik dengan AcehXBERT.
+3. Transfer model antar korpus menunjukkan penurunan performa yang signifikan, sehingga evaluasi lintas korpus perlu dilakukan dengan hati-hati.
+
+---
+
+## Menjalankan Pipeline
+
+### Instalasi
 
 ```bash
-bash setup.sh            # buat venv + pasang dependensi (sekali saja)
+bash setup.sh
 source venv/bin/activate
-pip install torch==2.4.1 --index-url https://download.pytorch.org/whl/cu121
 
-bash run_all.sh          # SEMUA: data -> latih -> evaluasi -> figur -> PDF
+pip install torch==2.4.1 \
+  --index-url https://download.pytorch.org/whl/cu121
 ```
 
-`run_all.sh` menjalankan seluruh pipeline berurutan dan menghasilkan
-`paper.pdf` di akhir:
-
-| # | Tahap | Skrip |
-|---|---|---|
-| 0 | Siapkan & standarkan data | `prepare_data.py` |
-| 1 | TAPT (MLM lanjutan) per korpus | `run_tapt.py` |
-| 2 | Latih metode kami (5 seed, AcehX & NusaX) | `train_eval.py` |
-| 3 | Latih ulang baseline (NusaBERT, IndoBERT) resep sama | `train_eval.py` |
-| 4 | Evaluasi AcehXBERT rilisan apa adanya | `eval_released.py` |
-| 5 | Ablation (TAPT, R-Drop, CE) di AcehX | `train_eval.py` |
-| 6 | Ensemble heterogen di AcehX (tanpa latih ulang) | `ensemble_acehx.py` |
-| 7 | CI bootstrap + uji McNemar | `journal_eval.py`, `bootstrap_ci.py` |
-| 8 | Figur & tabel | `make_figures.py`, `make_paper_figures.py` |
-| 9 | Bangun manuskrip PDF + hitung kata | `build.sh` |
-
-### Hanya membangun manuskrip (tanpa melatih ulang)
+### Jalankan Seluruh Eksperimen
 
 ```bash
-bash build.sh            # figur -> compile paper.tex -> paper.pdf -> word count
+bash run_all.sh
+```
+
+Pipeline akan:
+
+1. Menyiapkan data
+2. Menjalankan TAPT
+3. Melatih seluruh model
+4. Mengevaluasi model
+5. Membuat tabel dan figur
+6. Mengompilasi manuskrip
+
+Hasil akhir:
+
+```text
+paper.pdf
 ```
 
 ---
 
-## Struktur direktori
+## Struktur Penting
 
-```
-acehx_apple_to_apple/
-├── paper.tex                 # manuskrip (format SINTA, 1 kolom, Palatino)
-├── paper.pdf                 # hasil compile (dibuat oleh build.sh)
-├── run_all.sh                # pipeline lengkap sekali jalan
-├── build.sh                  # bangun PDF dari paper.tex
-├── setup.sh                  # buat venv + dependensi
-├── requirements.txt
-├── data/
-│   ├── acehx_sentiment/      # train/valid/test AcehX (id,text,label)
-│   └── nusax_sentiment/      # train/valid/test NusaX
-├── figures/                  # 9 figur paper (.pdf/.png) + tabel .csv
-├── outputs/                  # checkpoint TAPT + prediksi per run
-└── scripts/
-    ├── prepare_data.py       # standarkan kedua korpus
-    ├── run_tapt.py           # task-adaptive pretraining (MLM)
-    ├── train_eval.py         # latih+uji multi-seed (model/dataset agnostik)
-    ├── eval_released.py      # evaluasi AcehXBERT rilisan apa adanya
-    ├── ensemble_acehx.py     # ensemble heterogen (pakai prediksi tersimpan)
-    ├── journal_eval.py       # CI bootstrap, uji McNemar, figur jurnal
-    ├── bootstrap_ci.py       # CI 95% untuk satu file prediksi
-    ├── make_figures.py       # figur analisis (panjang, code-switching)
-    ├── make_paper_figures.py # 9 figur final untuk paper.tex
-    └── wordcount.py          # hitung kata manuskrip
+```text
+data/       Dataset
+scripts/    Seluruh pipeline eksperimen
+outputs/    Hasil training dan prediksi
+figures/    Tabel dan gambar penelitian
+paper.tex   Manuskrip utama
+run_all.sh  Pipeline penuh
+build.sh    Kompilasi manuskrip
 ```
 
 ---
 
-## Kebutuhan sistem
+## Reproduksibilitas
 
-- Python 3.10+, 1× GPU (diuji di NVIDIA H100, `bfloat16`).
-- `pdflatex` (TeX Live): `sudo apt-get install texlive-latex-extra`.
-- Dependensi Python di `requirements.txt` (`transformers==4.46.3`, dll.).
+* Seed: 42–46
+* Metrik: Macro-F1
+* Pemilihan model berdasarkan validation set
+* Test set tidak digunakan untuk tuning
+* Tokenisasi dan prosedur inferensi identik pada seluruh eksperimen
 
-## Catatan reproduktibilitas
+---
 
-- Tokenisasi **identik** antara latih dan inferensi; pooling `[CLS]`.
-- Seed 42–46; metrik macro-F1; pemilihan model hanya dari **validasi**.
-- Data uji **tidak pernah** dipakai untuk menyetel model.
+## Sitasi
+
+Jika repositori ini membantu penelitian Anda, mohon sitasikan karya terkait sesuai publikasi yang menyertainya.
